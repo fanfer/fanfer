@@ -50,6 +50,11 @@ function formatCategories(row) {
   return cats.join(', ')
 }
 
+function searchPosts() {
+  currentPage.value = 1
+  loadPosts()
+}
+
 onMounted(loadPosts)
 </script>
 
@@ -64,9 +69,9 @@ onMounted(loadPosts)
 
     <el-card>
       <div style="margin-bottom: 16px;">
-        <el-input v-model="search" placeholder="搜索文章标题..." style="width: 300px;" clearable @clear="loadPosts" @keyup.enter="loadPosts">
+        <el-input v-model="search" placeholder="搜索文章标题..." style="width: min(100%, 300px);" clearable @clear="searchPosts" @keyup.enter="searchPosts">
           <template #append>
-            <el-button @click="loadPosts"><el-icon><Search /></el-icon></el-button>
+            <el-button @click="searchPosts"><el-icon><Search /></el-icon></el-button>
           </template>
         </el-input>
       </div>

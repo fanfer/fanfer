@@ -31,10 +31,10 @@ function updatePreview() {
 }
 
 function debouncedUpdate() {
+  emit('update:modelValue', content.value)
   clearTimeout(debounceTimer)
   debounceTimer = setTimeout(() => {
     updatePreview()
-    emit('update:modelValue', content.value)
   }, 300)
 }
 
@@ -72,7 +72,7 @@ function codeblock() { insertText('\n```\n', '\n```\n') }
 
 <template>
   <div style="border: 1px solid #dcdfe6; border-radius: 4px; overflow: hidden;">
-    <div style="display: flex; gap: 4px; padding: 8px; background: #fafafa; border-bottom: 1px solid #dcdfe6;">
+    <div style="display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; background: #fafafa; border-bottom: 1px solid #dcdfe6;">
       <el-button size="small" text @click="bold"><strong>B</strong></el-button>
       <el-button size="small" text @click="italic"><em>I</em></el-button>
       <el-button size="small" text @click="code">&lt;/&gt;</el-button>
@@ -81,7 +81,7 @@ function codeblock() { insertText('\n```\n', '\n```\n') }
       <el-button size="small" text @click="image">Img</el-button>
       <el-button size="small" text @click="codeblock">Code</el-button>
     </div>
-    <div :style="{ display: 'flex', height }">
+    <div class="md-panes" :style="{ display: 'flex', height }">
       <textarea
         class="md-editor-textarea"
         v-model="content"

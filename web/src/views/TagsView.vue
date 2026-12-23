@@ -41,7 +41,7 @@ const filteredPosts = computed(() => {
   <div class="container page-shell">
     <div class="page-header">
       <p class="page-kicker">Topics</p>
-      <h1 class="page-title">{{ currentTag || 'Tags' }}</h1>
+      <h1 class="page-title">{{ currentTag || '标签' }}</h1>
       <p class="page-desc">
         {{ currentTag ? `${filteredPosts.length} 篇关于 ${currentTag} 的文章。` : '按主题浏览长期积累的技术笔记。' }}
       </p>

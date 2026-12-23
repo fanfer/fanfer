@@ -2,6 +2,7 @@
 import { ref, onMounted, inject, nextTick, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PostMeta from '../components/PostMeta.vue'
+import ArticleContents from '../components/ArticleContents.vue'
 import ReadingProgress from '../components/ReadingProgress.vue'
 import site from '../data/site.js'
 import { assetUrl } from '../utils/assets.js'
@@ -179,7 +180,7 @@ async function initTwikoo(envId, commentPath) {
     <header class="post-header">
       <div class="post-kicker" v-if="primaryTopic(post)">
         <a :href="`/tags/${primaryTopic(post)}/`">{{ primaryTopic(post) }}</a>
-        <span>{{ post.readTime }} min read</span>
+        <span>{{ post.readTime }} 分钟阅读</span>
       </div>
       <h1 class="post-title">{{ post.title }}</h1>
       <p v-if="post.description" class="post-summary">{{ post.description }}</p>
@@ -191,6 +192,7 @@ async function initTwikoo(envId, commentPath) {
          :alt="post.title"
          class="post-cover" />
 
+    <ArticleContents :key="post.permalink" />
     <div class="post-content" v-html="post.content"></div>
 
     <div v-if="post.tags?.length" class="post-tags">

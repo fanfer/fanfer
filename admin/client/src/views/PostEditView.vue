@@ -3,6 +3,7 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import api from '../api'
+import { useEditor } from '../useEditor'
 import MarkdownEditor from '../components/MarkdownEditor.vue'
 import TagInput from '../components/TagInput.vue'
 
@@ -21,6 +22,7 @@ const form = ref({
   cover: '',
 })
 const content = ref('')
+const { saved, dirty, snapshot } = useEditor(form, content, handleSave)
 
 const allTags = ref([])
 const allCategories = ref([])
@@ -41,15 +43,17 @@ async function loadPost() {
   try {
     const { data } = await api.get(`/api/posts/${props.filename}`)
     form.value = {
+      ...data.frontmatter,
       title: data.frontmatter.title || '',
       date: data.frontmatter.date || '',
-      tags: Array.isArray(data.frontmatter.tags) ? data.frontmatter.tags : [],
-      categories: Array.isArray(data.frontmatter.categories) ? data.frontmatter.categories : [],
+      tags: Array.isArray(data.frontmatter.tags) ? data.frontmatter.tags : [data.frontmatter.tags].filter(Boolean),
+      categories: Array.isArray(data.frontmatter.categories) ? data.frontmatter.categories : [data.frontmatter.categories].filter(Boolean),
       description: data.frontmatter.description || '',
       top_img: data.frontmatter.top_img || '',
       cover: data.frontmatter.cover || '',
     }
     content.value = data.content || ''
+    saved.value = snapshot()
   } catch (err) {
     ElMessage.error('加载文章失败')
     router.push('/posts')
@@ -59,6 +63,8 @@ async function loadPost() {
 }
 
 async function handleSave() {
+  if (loading.value || saving.value) return
+  const submitted = snapshot()
   if (!form.value.title) {
     ElMessage.warning('请输入标题')
     return
@@ -68,10 +74,12 @@ async function handleSave() {
     const payload = { ...form.value, content: content.value }
     if (isNew.value) {
       const { data } = await api.post('/api/posts', payload)
+      saved.value = submitted
       ElMessage.success('创建成功')
       router.replace(`/posts/${data.filename}`)
     } else {
       await api.put(`/api/posts/${props.filename}`, payload)
+      saved.value = submitted
       ElMessage.success('保存成功')
     }
   } catch (err) {
@@ -88,10 +96,11 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-loading="loading">
+  <div v-loading="loading || saving" class="editor">
     <div class="page-header">
       <h2>{{ isNew ? '新建文章' : '编辑文章' }}</h2>
-      <el-space>
+      <el-space wrap>
+        <small>{{ dirty ? "未保存 · " : "" }}{{ content.length }} 字符</small>
         <el-button @click="router.push('/posts')">返回</el-button>
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </el-space>

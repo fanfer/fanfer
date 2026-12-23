@@ -24,10 +24,10 @@ onMounted(async () => {
 
 <template>
   <div v-loading="loading">
-    <div class="page-header">
+    <div class="page-header welcome">
       <div>
-        <h2>仪表盘</h2>
-        <p class="page-subtitle">内容、素材和发布入口</p>
+        <small>FANFER / STUDIO</small><h2>创作工作台</h2>
+        <p class="page-subtitle">管理文章、草稿与站点内容</p>
       </div>
       <el-button type="primary" @click="router.push('/posts/new')">
         <el-icon><Plus /></el-icon> 新建文章
@@ -37,42 +37,42 @@ onMounted(async () => {
     <el-alert v-if="error" type="error" :closable="false" :title="error" />
 
     <el-row :gutter="20" v-if="stats">
-      <el-col :xs="24" :sm="12" :lg="4">
+      <el-col :xs="12" :sm="8" :lg="4">
         <el-card class="metric-card" shadow="never">
           <el-statistic title="文章数" :value="stats.postCount || stats.posts || 0">
             <template #prefix><el-icon style="color: #409eff;"><Document /></el-icon></template>
           </el-statistic>
         </el-card>
       </el-col>
-      <el-col :xs="24" :sm="12" :lg="4">
+      <el-col :xs="12" :sm="8" :lg="4">
         <el-card class="metric-card" shadow="never">
           <el-statistic title="草稿数" :value="stats.draftCount || stats.drafts || 0">
             <template #prefix><el-icon style="color: #e6a23c;"><EditPen /></el-icon></template>
           </el-statistic>
         </el-card>
       </el-col>
-      <el-col :xs="24" :sm="12" :lg="4">
+      <el-col :xs="12" :sm="8" :lg="4">
         <el-card class="metric-card" shadow="never">
           <el-statistic title="页面数" :value="stats.pageCount || stats.pages || 0">
             <template #prefix><el-icon style="color: #8b5cf6;"><Files /></el-icon></template>
           </el-statistic>
         </el-card>
       </el-col>
-      <el-col :xs="24" :sm="12" :lg="4">
+      <el-col :xs="12" :sm="8" :lg="4">
         <el-card class="metric-card" shadow="never">
           <el-statistic title="素材数" :value="stats.assetCount || stats.assets || 0">
             <template #prefix><el-icon style="color: #0ea5e9;"><Picture /></el-icon></template>
           </el-statistic>
         </el-card>
       </el-col>
-      <el-col :xs="24" :sm="12" :lg="4">
+      <el-col :xs="12" :sm="8" :lg="4">
         <el-card class="metric-card" shadow="never">
           <el-statistic title="分类数" :value="stats.categories?.length || 0">
             <template #prefix><el-icon style="color: #67c23a;"><FolderOpened /></el-icon></template>
           </el-statistic>
         </el-card>
       </el-col>
-      <el-col :xs="24" :sm="12" :lg="4">
+      <el-col :xs="12" :sm="8" :lg="4">
         <el-card class="metric-card" shadow="never">
           <el-statistic title="标签数" :value="stats.tags?.length || 0">
             <template #prefix><el-icon style="color: #f56c6c;"><PriceTag /></el-icon></template>
@@ -91,7 +91,7 @@ onMounted(async () => {
                 <el-link type="primary" @click="router.push(`/posts/${row.filename}`)">{{ row.title }}</el-link>
               </template>
             </el-table-column>
-            <el-table-column prop="date" label="日期" width="180" />
+            <el-table-column prop="date" label="日期" width="110"><template #default="{ row }">{{ row.date?.slice(0,10) }}</template></el-table-column>
           </el-table>
         </el-card>
       </el-col>
@@ -99,13 +99,13 @@ onMounted(async () => {
         <el-card shadow="never">
           <template #header><span>快捷操作</span></template>
           <el-space direction="vertical" fill style="width: 100%;">
-            <el-button type="primary" style="width: 100%;" @click="router.push('/posts/new')">
-              <el-icon><Plus /></el-icon> 新建文章
+            <el-button type="primary" style="width: 100%;" @click="router.push('/posts')">
+              <el-icon><Document /></el-icon> 全部文章
             </el-button>
             <el-button style="width: 100%;" @click="router.push('/drafts/new')">
               <el-icon><EditPen /></el-icon> 新建草稿
             </el-button>
-            <el-button type="warning" style="width: 100%;" @click="router.push('/deploy')">
+            <el-button plain style="width: 100%;" @click="router.push('/deploy')">
               <el-icon><Upload /></el-icon> 部署站点
             </el-button>
           </el-space>

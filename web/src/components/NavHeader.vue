@@ -1,7 +1,8 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import site from '../data/site.js'
+import SearchDialog from './SearchDialog.vue'
 
 const route = useRoute()
 const menuOpen = ref(false)
@@ -27,9 +28,10 @@ const closeMenu = () => { menuOpen.value = false }
             {{ item.name }}
           </a>
         </nav>
-        <span class="nav-avatar-wrap" :title="site.author">
+        <SearchDialog />
+        <a :href="site.github" class="nav-avatar-wrap" :title="site.author">
           <img :src="site.avatar" :alt="site.author" class="nav-avatar" />
-        </span>
+        </a>
         <button class="nav-hamburger" :class="{ open: menuOpen }" @click="toggleMenu" aria-label="Menu">
           <span></span><span></span><span></span>
         </button>

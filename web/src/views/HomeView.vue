@@ -1,139 +1,70 @@
 <script setup>
-import { computed, ref, onMounted, onUnmounted, inject, nextTick } from 'vue'
+import { computed, ref, inject, onMounted } from 'vue'
 import PostCard from '../components/PostCard.vue'
 import site from '../data/site.js'
 
-const PAGE_SIZE = 10
-const allPosts = ref([])
-const totalPosts = ref(0)
-const visibleCount = ref(PAGE_SIZE)
-const sentinel = ref(null)
-
-const ssrData = inject('__ssrData', null)
-if (ssrData?.posts) {
-  allPosts.value = ssrData.posts
-  totalPosts.value = ssrData.total || ssrData.posts.length
-}
-
-const featuredPost = computed(() => allPosts.value[0] || null)
-const streamPosts = computed(() => allPosts.value.slice(1, visibleCount.value))
-const hasMore = computed(() => visibleCount.value < allPosts.value.length)
-const topicPreview = computed(() => {
-  const topics = new Set()
-  allPosts.value.forEach(post => {
-    ;(post.tags || []).forEach(tag => topics.add(tag))
-  })
-  return Array.from(topics).slice(0, 8)
-})
-const yearCount = computed(() => {
-  const years = new Set(allPosts.value.map(post => post.date ? new Date(post.date).getFullYear() : null).filter(Boolean))
-  return years.size
-})
-const sidePosts = computed(() => allPosts.value.slice(1, 5))
-const topicCounts = computed(() => {
-  const counts = {}
-  allPosts.value.forEach(post => {
-    ;(post.tags || []).forEach(tag => {
-      counts[tag] = (counts[tag] || 0) + 1
-    })
-  })
-  return Object.entries(counts)
+const posts = ref(inject('__ssrData', null)?.posts || [])
+const status = ref('加载中…')
+const limit = ref(9)
+const filter = ref('')
+const topics = computed(() => {
+  const counts = new Map()
+  for (const p of posts.value) {
+    for (const tag of p.tags || []) counts.set(tag, (counts.get(tag) || 0) + 1)
+  }
+  return [...counts]
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
+    .slice(0, 5)
+    .map(([tag]) => tag)
 })
-
-let observer = null
-
-function loadMore() {
-  if (!hasMore.value) return
-  visibleCount.value = Math.min(visibleCount.value + PAGE_SIZE, allPosts.value.length)
-}
-
-async function observeSentinel() {
-  await nextTick()
-  if (observer && sentinel.value) observer.observe(sentinel.value)
+const filtered = computed(() =>
+  posts.value.filter((p) => !filter.value || p.tags?.includes(filter.value)),
+)
+function selectTopic(topic) {
+  filter.value = topic
+  limit.value = 9
 }
 
 onMounted(async () => {
-  observer = new IntersectionObserver(entries => {
-    if (entries[0].isIntersecting) loadMore()
-  }, { rootMargin: '200px' })
-
-  observeSentinel()
-
+  if (posts.value.length) return
   try {
-    const res = await fetch('/data.json')
-    const data = await res.json()
-    allPosts.value = data.posts || allPosts.value
-    totalPosts.value = allPosts.value.length
-    observeSentinel()
+    posts.value = (await (await fetch('/data.json')).json()).posts
+    status.value = '还没有文章'
   } catch {
-    totalPosts.value = allPosts.value.length
+    status.value = '文章加载失败，请刷新重试'
   }
-})
-
-onUnmounted(() => {
-  if (observer) observer.disconnect()
 })
 </script>
 
 <template>
-  <div class="home-page">
-    <section class="container home-intro">
-      <div class="home-intro-copy">
-        <p class="home-kicker">{{ site.subtitle }}</p>
-        <h1 class="home-title">{{ site.title }}</h1>
-        <p class="home-desc">记录 AI 系统、工程实践、论文阅读与长期问题。</p>
-      </div>
-      <div class="home-masthead-meta" aria-label="Site statistics">
-        <span><strong>{{ totalPosts || allPosts.length }}</strong><small>posts</small></span>
-        <span><strong>{{ yearCount }}</strong><small>years</small></span>
-        <span><strong>{{ topicPreview.length }}</strong><small>topics</small></span>
-      </div>
+  <div class="container home">
+    <section class="landscape">
+      <p>{{ site.subtitle }}</p>
+      <h1>{{ site.title }}<span>.</span></h1>
+      <div>记录 AI 系统、工程实践与论文阅读。</div>
+      <a :href="site.github" target="_blank" rel="noopener">GitHub ↗</a>
     </section>
-
-    <nav v-if="topicPreview.length" class="home-topic-rail" aria-label="Topics">
-      <div class="container home-topic-inner">
-        <a v-for="topic in topicPreview" :key="topic" :href="`/tags/${topic}/`">{{ topic }}</a>
+    <section>
+      <div class="feed-header">
+        <h2>
+          最新文章 <small>{{ filtered.length }}</small>
+        </h2>
+        <div class="topics">
+          <button
+            v-for="topic in ['', ...topics]"
+            :key="topic"
+            :aria-pressed="filter === topic"
+            @click="selectTopic(topic)"
+          >
+            {{ topic || '全部' }}
+          </button>
+        </div>
       </div>
-    </nav>
-
-    <div v-if="allPosts.length" class="container home-layout">
-      <main class="home-feed">
-        <div class="section-label">
-          <span>Latest stories</span>
-        </div>
-        <PostCard v-if="featuredPost" :post="featuredPost" :featured="true" />
-        <div class="post-stream">
-          <PostCard v-for="p in streamPosts" :key="p.slug" :post="p" />
-        </div>
-        <div v-if="hasMore" class="load-more-wrap">
-          <button class="load-more-button" type="button" @click="loadMore">加载更多</button>
-          <div ref="sentinel" class="load-more-sentinel"></div>
-        </div>
-      </main>
-
-      <aside class="home-aside" aria-label="Recommended reading">
-        <section class="aside-section">
-          <h2>Editors picks</h2>
-          <a v-for="p in sidePosts" :key="p.slug" :href="p.permalink" class="aside-post">
-            <span>{{ p.title }}</span>
-            <small>{{ p.readTime }} min read</small>
-          </a>
-        </section>
-        <section class="aside-section">
-          <h2>Topics</h2>
-          <div class="aside-topic-list">
-            <a v-for="[topic, count] in topicCounts" :key="topic" :href="`/tags/${topic}/`">
-              <span>{{ topic }}</span>
-              <small>{{ count }}</small>
-            </a>
-          </div>
-        </section>
-      </aside>
-    </div>
-    <div v-else class="container empty-state">
-      <p>No posts yet.</p>
-    </div>
+      <p v-if="!posts.length">{{ status }}</p>
+      <div class="post-stream">
+        <PostCard v-for="p in filtered.slice(0, limit)" :key="p.permalink" :post="p" />
+      </div>
+      <button v-if="filtered.length > limit" class="more" @click="limit += 9">加载更多 ↓</button>
+    </section>
   </div>
 </template>

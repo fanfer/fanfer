@@ -1,19 +1,31 @@
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 
 const router = useRouter()
 const auth = useAuthStore()
 const isCollapse = ref(false)
+const drawer = ref(false)
+const route = useRoute()
+watch(
+  () => route.fullPath,
+  () => {
+    drawer.value = false
+  },
+)
+function toggle() {
+  if (window.matchMedia('(max-width: 860px)').matches) drawer.value = !drawer.value
+  else isCollapse.value = !isCollapse.value
+}
 
-function handleLogout() {
+async function handleLogout() {
+  if (await router.push('/login')) return
   auth.logout()
-  router.push('/login')
 }
 
 const menuItems = [
-  { path: '/', icon: 'DataBoard', label: '仪表盘' },
+  { path: '/', icon: 'DataBoard', label: '工作台' },
   { path: '/posts', icon: 'Document', label: '文章管理' },
   { path: '/drafts', icon: 'EditPen', label: '草稿管理' },
   { path: '/pdf-upload', icon: 'DocumentCopy', label: 'PDF 导入' },
@@ -30,42 +42,46 @@ const menuItems = [
 </script>
 
 <template>
-  <el-container class="admin-shell">
-    <el-aside :width="isCollapse ? '64px' : '220px'" class="admin-aside">
-      <div class="admin-brand">
-        <span v-if="!isCollapse">Fanfer Admin</span>
-        <span v-else>FA</span>
-      </div>
+  <el-container class="admin-shell" @keydown.esc="drawer = false">
+    <button v-if="drawer" class="scrim" aria-label="关闭菜单" @click="drawer = false"></button>
+    <el-aside
+      :width="isCollapse && !drawer ? '64px' : '228px'"
+      class="admin-aside"
+      :class="{ visible: drawer }"
+    >
+      <router-link class="admin-brand" to="/">
+        <i class="brand-mark"></i><span v-if="!isCollapse || drawer">fanfer <small>Studio</small></span>
+      </router-link>
       <el-menu
-        :default-active="$route.path"
-        :collapse="isCollapse"
-        background-color="#001529"
-        text-color="#ffffffa6"
-        active-text-color="#fff"
+        :default-active="'/' + route.path.split('/')[1]"
+        :collapse="isCollapse && !drawer"
         router
         :collapse-transition="false"
       >
-        <el-menu-item v-for="item in menuItems" :key="item.path" :index="item.path">
-          <el-icon><component :is="item.icon" /></el-icon>
-          <template #title>{{ item.label }}</template>
-        </el-menu-item>
+        <template v-for="(item, i) in menuItems" :key="item.path">
+          <li v-if="(!isCollapse || drawer) && [1, 5, 10].includes(i)" class="menu-label">
+            {{ i === 1 ? '写作' : i === 5 ? '内容与资源' : '站点' }}
+          </li>
+          <el-menu-item :index="item.path" @click="drawer = false">
+            <el-icon><component :is="item.icon" /></el-icon>
+            <template #title>{{ item.label }}</template>
+          </el-menu-item>
+        </template>
       </el-menu>
     </el-aside>
-
     <el-container>
       <el-header class="admin-topbar">
-        <el-icon class="admin-collapse" @click="isCollapse = !isCollapse">
-          <Fold v-if="!isCollapse" />
-          <Expand v-else />
-        </el-icon>
+        <button class="admin-collapse" aria-label="切换菜单" @click="toggle">
+          <el-icon><Expand v-if="isCollapse" /><Fold v-else /></el-icon>
+        </button>
         <div class="admin-userbar">
+          <a href="/" target="_blank" rel="noopener">查看博客 ↗</a>
           <span>{{ auth.username }}</span>
-          <el-button type="danger" text @click="handleLogout">退出</el-button>
+          <el-button text @click="handleLogout">退出</el-button>
         </div>
       </el-header>
-
       <el-main class="admin-main">
-        <router-view />
+        <router-view :key="route.path" />
       </el-main>
     </el-container>
   </el-container>

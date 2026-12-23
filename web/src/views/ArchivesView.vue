@@ -35,7 +35,7 @@ const grouped = computed(() => {
   <div class="container page-shell">
     <div class="page-header">
       <p class="page-kicker">Library</p>
-      <h1 class="page-title">Archives</h1>
+      <h1 class="page-title">文章归档</h1>
       <p class="page-desc">按时间整理的 {{ posts.length }} 篇笔记和文章。</p>
     </div>
     <div v-for="[year, list] in grouped" :key="year" class="archive-group">

@@ -12,7 +12,8 @@ async function triggerDeploy() {
   }
   triggering.value = true
   try {
-    await fetch(vercelHookUrl.value, { method: 'POST' })
+    const response = await fetch(vercelHookUrl.value, { method: 'POST' })
+    if (!response.ok) throw new Error('Deploy hook failed')
     ElMessage.success('已触发 Vercel 部署，请等待几分钟完成')
     localStorage.setItem('vercel_hook', vercelHookUrl.value)
   } catch {

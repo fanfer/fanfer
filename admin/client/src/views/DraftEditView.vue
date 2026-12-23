@@ -3,6 +3,7 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import api from '../api'
+import { useEditor } from '../useEditor'
 import MarkdownEditor from '../components/MarkdownEditor.vue'
 import TagInput from '../components/TagInput.vue'
 
@@ -16,6 +17,7 @@ const form = ref({
   top_img: '/assets/background.JPG', cover: '',
 })
 const content = ref('')
+const { saved, dirty, snapshot } = useEditor(form, content, handleSave)
 
 const isNew = computed(() => !props.filename)
 
@@ -25,15 +27,17 @@ async function loadDraft() {
   try {
     const { data } = await api.get(`/api/drafts/${props.filename}`)
     form.value = {
+      ...data.frontmatter,
       title: data.frontmatter.title || '',
       date: data.frontmatter.date || '',
-      tags: Array.isArray(data.frontmatter.tags) ? data.frontmatter.tags : [],
-      categories: Array.isArray(data.frontmatter.categories) ? data.frontmatter.categories : [],
+      tags: Array.isArray(data.frontmatter.tags) ? data.frontmatter.tags : [data.frontmatter.tags].filter(Boolean),
+      categories: Array.isArray(data.frontmatter.categories) ? data.frontmatter.categories : [data.frontmatter.categories].filter(Boolean),
       description: data.frontmatter.description || '',
       top_img: data.frontmatter.top_img || '',
       cover: data.frontmatter.cover || '',
     }
     content.value = data.content || ''
+    saved.value = snapshot()
   } catch {
     ElMessage.error('加载草稿失败')
     router.push('/drafts')
@@ -43,16 +47,20 @@ async function loadDraft() {
 }
 
 async function handleSave() {
+  if (loading.value || saving.value) return
+  const submitted = snapshot()
   if (!form.value.title) { ElMessage.warning('请输入标题'); return }
   saving.value = true
   try {
     const payload = { ...form.value, content: content.value }
     if (isNew.value) {
       const { data } = await api.post('/api/drafts', payload)
+      saved.value = submitted
       ElMessage.success('创建成功')
       router.replace(`/drafts/${data.filename}`)
     } else {
       await api.put(`/api/drafts/${props.filename}`, payload)
+      saved.value = submitted
       ElMessage.success('保存成功')
     }
   } catch (err) {
@@ -64,12 +72,17 @@ async function handleSave() {
 
 async function handlePublish() {
   if (isNew.value) { ElMessage.warning('请先保存草稿'); return }
+  if (dirty.value) return ElMessage.warning('请先保存修改再发布')
+  if (saving.value || !window.confirm('确认发布草稿？发布后会移出草稿箱。')) return
   try {
-    await api.post('/api/drafts/publish', { filename: props.filename })
+    saving.value = true
+    await api.post(`/api/drafts/${encodeURIComponent(props.filename)}/publish`)
     ElMessage.success('发布成功')
     router.push('/posts')
   } catch (err) {
     ElMessage.error(err.response?.data?.error || '发布失败')
+  } finally {
+    saving.value = false
   }
 }
 
@@ -77,10 +90,11 @@ onMounted(loadDraft)
 </script>
 
 <template>
-  <div v-loading="loading">
+  <div v-loading="loading || saving" class="editor">
     <div class="page-header">
       <h2>{{ isNew ? '新建草稿' : '编辑草稿' }}</h2>
-      <el-space>
+      <el-space wrap>
+        <small>{{ dirty ? "未保存 · " : "" }}{{ content.length }} 字符</small>
         <el-button @click="router.push('/drafts')">返回</el-button>
         <el-button type="success" @click="handlePublish">发布</el-button>
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>

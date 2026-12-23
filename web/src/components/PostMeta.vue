@@ -21,7 +21,7 @@ function formatDate(date) {
       <div class="meta-detail">
         <span>{{ formatDate(post.date) }}</span>
         <span class="meta-dot">·</span>
-        <span>{{ post.readTime }} min read</span>
+        <span>{{ post.readTime }} 分钟阅读</span>
         <template v-if="post.categories?.length">
           <span class="meta-dot">·</span>
           <span>{{ post.categories[0] }}</span>

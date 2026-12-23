@@ -13,5 +13,6 @@ export function createApp() {
 // Client-side mount
 if (typeof window !== 'undefined') {
   const { app, router } = createApp()
+  app.provide("__ssrData", window.__SSR_DATA__)
   router.isReady().then(() => app.mount('#app'))
 }

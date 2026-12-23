@@ -40,7 +40,7 @@ const filteredPosts = computed(() => {
   <div class="container page-shell">
     <div class="page-header">
       <p class="page-kicker">Sections</p>
-      <h1 class="page-title">{{ currentCat || 'Categories' }}</h1>
+      <h1 class="page-title">{{ currentCat || '分类' }}</h1>
       <p class="page-desc">
         {{ currentCat ? `${filteredPosts.length} 篇收录在 ${currentCat}。` : '以栏目维度整理内容脉络。' }}
       </p>
@@ -48,7 +48,7 @@ const filteredPosts = computed(() => {
     <ul v-if="!currentCat" class="category-list">
       <li v-for="(count, cat) in categories" :key="cat" class="category-item">
         <a :href="`/categories/${cat}/`" class="category-name">{{ cat }}</a>
-        <span class="category-count">{{ count }} posts</span>
+        <span class="category-count">{{ count }} 篇</span>
       </li>
     </ul>
     <div v-else class="post-stream page-post-stream">
